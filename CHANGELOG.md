@@ -54,6 +54,7 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 
+- **A proxy's login is no longer printed in logs.** `ProxyEntry.masked()` showed a proxy as `login=***@host:port`, hiding the password but not the login, which for a 2Captcha proxy names the account. Logs that print the proxy in use, the canary's included, now show `***:***@host:port`. Seen 2026-12-02 in this family's public canary logs.
 - Over `--cdp-endpoint`, a page on which the Scraping Browser API detected a
   challenge was judged about 1.5 s after it first loaded, from the
   challenge's own HTTP 403, so the run reported a block even when the managed
