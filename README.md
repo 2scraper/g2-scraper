@@ -7,7 +7,7 @@
 ![engines](https://img.shields.io/badge/engines-Playwright%20%7C%20Selenium%20%7C%20Puppeteer-informational)
 ![local-first](https://img.shields.io/badge/local--first-yes-success)
 
-**G2 scraper** — an open-source (MIT) Python tool that reads g2.com category listings, product pages and pricing pages and writes products — title, G2 category, both of G2's rating scales, review count, G2's own product and vendor ids and, opt-in, prices — to JSON or CSV. The default is a local headless Chromium with no account, proxy or key, but a datacentre address can be refused: on 2026-10-20 a run from one with no proxy (Playwright, `--category crm`) got HTTP 403 on page 1. Use it to build a dataset of the software products in a category, or compare two runs with the included diff tool.
+**G2 scraper** — an open-source (MIT) Python tool that reads g2.com category listings, product pages and pricing pages and writes products — title, G2 category, both of G2's rating scales, review count, G2's own product and vendor ids and, opt-in, prices — to JSON or CSV. It runs a local headless Chromium with no account, proxy or key, but g2.com refused that from a datacentre address (HTTP 403, 2026-10-20 and 2026-12-11) and through a residential proxy (2026-12-07); the 2Captcha Scraping Browser API was served on 2026-12-07 — see [Requirements and access](#requirements-and-access). Use it to build a dataset of the software products in a category, or compare two runs with the included diff tool.
 
 A scraper for g2.com's software marketplace. Give it a category slug, a
 product slug, or a g2.com URL, and it returns a flat list of products:
@@ -18,10 +18,23 @@ exit codes, so you can pick whichever fits your stack. JSON or CSV output.
 
 ## Local-first
 
-No 2Captcha account, proxy or key is required to run this. The default is
-an ordinary local headless Chromium. `--proxy` / `--cdp-endpoint` /
-`--fingerprint` / `--scraper-api` are opt-in for volume, a specific exit
-country, or running through a managed remote browser.
+No 2Captcha account, proxy or key is needed to install or start this: the
+default is an ordinary local headless Chromium, and `--proxy` /
+`--cdp-endpoint` / `--fingerprint` / `--scraper-api` are opt-in. Whether
+g2.com serves that local browser is another matter: in the latest
+measurements only the 2Captcha Scraping Browser API was served — see
+[Requirements and access](#requirements-and-access).
+
+## Requirements and access
+
+| | |
+|---|---|
+| Runtime | Python 3.9+ (CI: 3.9 and 3.12); Playwright is the primary engine; Selenium or pyppeteer as alternatives, one per virtualenv (see [Engines](#engines)) |
+| Coverage | g2.com category listings (`/categories/{slug}`, `?page=N`), product pages (`/products/{slug}/reviews`) and, opt-in, pricing pages: one row per product — see [Output contract](#output-contract) and [Known limitations](#known-limitations) |
+| Required for the documented scenario | **The 2Captcha Scraping Browser API** (`G2_CDP_ENDPOINT` or `--cdp-endpoint`; measured with Playwright, and Selenium cannot use it). It was the only route served on 2026-12-07; a datacentre address with no proxy and a local browser behind a residential proxy were both refused with HTTP 403 (2026-12-07 and 2026-12-11) |
+| Optional: residential proxies | `G2_PROXY` / `--proxy` for a local browser. On 2026-12-07 a 2Captcha residential exit with a headful browser got HTTP 403 on all 3 attempts (exit 3), so this is not a working route at that date |
+| Optional: captcha solving, fingerprint, Scraper API | `TWOCAPTCHA_KEY` enables them. Not measured as a way into g2.com in the runs below, so not verified. The Scraping Browser API solves a captcha on its own side (2026-12-07) and needs none of them |
+| Measured | 2026-12-07 (weekly canary) and 2026-12-11, both at `68b31ba`. See [Verification](#verification) |
 
 ## Install
 
@@ -335,6 +348,20 @@ few per cent higher. 1 MB = 1,000,000 bytes.
 | pyppeteer | CDP `Network.loadingFinished.encodedDataLength` of every `http(s)` response that came over the network, plus each request's line, headers and body (`Network.requestWillBeSent`) |
 | Selenium | the same CDP events, read from Chrome's performance log |
 | pre-check | the `HEAD` itself |
+
+## Verification
+
+The served route is paid, so it was **not re-run for this documentation
+change**; the last served run is the 2026-12-07 canary below.
+
+| Date, commit | Check | Conditions | Result |
+|---|---|---|---|
+| 2026-12-11, `68b31ba` | `--category crm --max-pages 1` | Playwright, headless, one datacentre address, no proxy, no `.env` | HTTP 403 on every attempt, classified as blocked, exit 3, nothing written |
+| 2026-12-07, `68b31ba` | [Canary](https://github.com/2scraper/g2-scraper/actions/workflows/canary.yml) `canary-cdp`: `--category crm --max-pages 3` | Playwright on a GitHub runner, through the 2Captcha Scraping Browser API (`G2_CDP_ENDPOINT` secret) | exit 0. The first response was HTTP 403; the Scraping Browser API solved a captcha on it and the page content arrived. On the category pages 2 of 17 cards could not be parsed (logged as a warning) |
+| 2026-12-07, `68b31ba` | Canary `canary-live`: the same command | Playwright, headful under `xvfb-run`, on a GitHub runner, through a 2Captcha residential proxy (`G2_PROXY` secret) | HTTP 403 on all 3 attempts, exit 3 |
+| 2026-10-20 | `--category crm --max-pages 1` | Playwright, one datacentre address, no proxy | HTTP 403 on page 1, exit 3 |
+
+The whole canary (both jobs) was last green on 2026-10-15.
 
 ## Known limitations
 
