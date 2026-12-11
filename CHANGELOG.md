@@ -52,6 +52,14 @@ All notable changes to this project are documented here. Format follows
   browser, and `local_e2e_test.py` stops a real proxied run at a 2 KB budget
   on every engine.
 
+### Documentation
+
+- README: new "Requirements and access" and "Verification" sections. The
+  measured route is the 2Captcha Scraping Browser API; a datacentre address
+  and a local browser behind a residential proxy were refused with HTTP 403
+  on 2026-12-07 and 2026-12-11. "Local-first" no longer implies a local run
+  is enough to be served.
+
 ### Fixed
 
 - **A proxy's login is no longer printed in logs.** `ProxyEntry.masked()` showed a proxy as `login=***@host:port`, hiding the password but not the login, which for a 2Captcha proxy names the account. Logs that print the proxy in use, the canary's included, now show `***:***@host:port`. Seen 2026-12-02 in this family's public canary logs.
